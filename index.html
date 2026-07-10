@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ecosystem Admin Control Panel</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #020617;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #020617;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-100 font-sans antialiased">
+
+  <!-- Header -->
+  <header class="border-b border-slate-900 bg-slate-900/40 backdrop-blur-md sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="bg-indigo-600 p-2.5 rounded-xl text-white shadow-lg shadow-indigo-500/20">
+          <i data-lucide="sliders" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-black tracking-tight text-white flex items-center gap-2">
+            Ecosystem Control Panel <span class="text-[10px] bg-indigo-500/10 text-indigo-400 px-2.5 py-0.5 rounded-full font-bold">HTML Standalone</span>
+          </h1>
+          <p class="text-xs text-slate-400">Target Backend: <span id="backend-indicator" class="font-mono text-[10px] text-indigo-300">Loading...</span></p>
+        </div>
+      </div>
+      <button onclick="loadAllData()" id="refresh-btn" class="flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-slate-300 px-4 py-2 rounded-xl text-sm font-bold border border-slate-800 transition-all cursor-pointer">
+        <i data-lucide="refresh-cw" id="refresh-icon" class="w-4 h-4"></i>
+        Refresh Data
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Grid Container -->
+  <div class="max-w-7xl mx-auto px-6 py-8 flex flex-col md:flex-row gap-8">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="w-full md:w-64 shrink-0 flex flex-col gap-2">
+      <button onclick="switchTab('overview')" id="tab-overview" class="tab-btn flex items-center justify-between w-full p-3.5 rounded-xl text-sm font-bold transition-all border bg-indigo-600 text-white border-indigo-500 shadow-md shadow-indigo-500/10">
+        <div class="flex items-center gap-3">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          Dashboard Overview
+        </div>
+      </button>
+
+      <button onclick="switchTab('settings')" id="tab-settings" class="tab-btn flex items-center justify-between w-full p-3.5 rounded-xl text-sm font-bold transition-all border border-transparent bg-slate-900/40 text-slate-400 hover:text-slate-200 hover:bg-slate-900">
+        <div class="flex items-center gap-3">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+          Ecosystem Settings
+        </div>
+      </button>
+
+      <button onclick="switchTab('users')" id="tab-users" class="tab-btn flex items-center justify-between w-full p-3.5 rounded-xl text-sm font-bold transition-all border border-transparent bg-slate-900/40 text-slate-400 hover:text-slate-200 hover:bg-slate-900">
+        <div class="flex items-center gap-3">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          Users & Balances
+        </div>
+      </button>
+
+      <button onclick="switchTab('withdrawals')" id="tab-withdrawals" class="tab-btn flex items-center justify-between w-full p-3.5 rounded-xl text-sm font-bold transition-all border border-transparent bg-slate-900/40 text-slate-400 hover:text-slate-200 hover:bg-slate-900">
+        <div class="flex items-center gap-3">
+          <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+          Withdrawals
+        </div>
+        <span id="badge-withdrawals" class="hidden bg-rose-500 text-white text-[10px] px-2 py-0.5 rounded-full font-extrabold">0</span>
+      </button>
+
+      <button onclick="switchTab('deposits')" id="tab-deposits" class="tab-btn flex items-center justify-between w-full p-3.5 rounded-xl text-sm font-bold transition-all border border-transparent bg-slate-900/40 text-slate-400 hover:text-slate-200 hover:bg-slate-900">
+        <div class="flex items-center gap-3">
+          <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
+          Deposits
+        </div>
+        <span id="badge-deposits" class="hidden bg-amber-500 text-white text-[10px] px-2 py-0.5 rounded-full font-extrabold">0</span>
+      </button>
+
+      <button onclick="switchTab('reports')" id="tab-reports" class="tab-btn flex items-center justify-between w-full p-3.5 rounded-xl text-sm font-bold transition-all border border-transparent bg-slate-900/40 text-slate-400 hover:text-slate-200 hover:bg-slate-900">
+        <div class="flex items-center gap-3">
+          <i data-lucide="shield-alert" class="w-4 h-4"></i>
+          Moderation Queue
+        </div>
+        <span id="badge-reports" class="hidden bg-rose-500 text-white text-[10px] px-2 py-0.5 rounded-full font-extrabold">0</span>
+      </button>
+    </aside>
+
+    <!-- Content Workspace -->
+    <main class="flex-1 min-w-0">
+      
+      <!-- Connection Error Alert -->
+      <div id="error-alert" class="hidden mb-6 p-4 bg-rose-500/10 border border-rose-500/20 text-rose-400 rounded-2xl flex items-start gap-3 animate-pulse">
+        <i data-lucide="alert-circle" class="w-5 h-5 shrink-0 mt-0.5"></i>
+        <div>
+          <p class="font-bold text-sm">Ecosystem Offline or Server Connection Failed</p>
+          <p id="error-message" class="text-xs text-rose-400/80 mt-1">Make sure your server is running and CORS is enabled.</p>
+        </div>
+      </div>
+
+      <!-- OVERVIEW WORKSPACE -->
+      <div id="view-overview" class="workspace-view flex flex-col gap-8">
+        <!-- Dashboard Metrics -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+          <div class="bg-slate-900/40 p-6 rounded-2xl border border-slate-900 flex flex-col gap-1">
+            <span class="text-xs text-slate-400 font-bold uppercase tracking-wider">Total Members</span>
+            <span id="stat-members" class="text-3xl font-black text-white mt-2">0</span>
+          </div>
+          <div class="bg-slate-900/40 p-6 rounded-2xl border border-slate-900 flex flex-col gap-1">
+            <span class="text-xs text-slate-400 font-bold uppercase tracking-wider">Pending Withdrawals</span>
+            <span id="stat-withdrawals" class="text-3xl font-black text-indigo-400 mt-2">0</span>
+          </div>
+          <div class="bg-slate-900/40 p-6 rounded-2xl border border-slate-900 flex flex-col gap-1">
+            <span class="text-xs text-slate-400 font-bold uppercase tracking-wider">Pending Verification</span>
+            <span id="stat-deposits" class="text-3xl font-black text-amber-400 mt-2">0</span>
+          </div>
+        </div>
+
+        <!-- Announcement Broadcaster -->
+        <div class="bg-slate-900/40 p-6 rounded-2xl border border-slate-900 flex flex-col gap-4">
+          <div>
+            <h3 class="text-base font-black text-white">Interactive Announcements</h3>
+            <p class="text-xs text-slate-400 mt-1">Broadcast high-priority messages into your users' clients feeds in real-time.</p>
+          </div>
+          <textarea id="announcement-text" placeholder="Type the announcement message..." class="w-full bg-slate-950 border border-slate-900 rounded-xl p-4 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 h-24 font-medium"></textarea>
+          <button onclick="broadcastAnnouncement()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-5 py-2.5 rounded-xl text-xs flex items-center gap-2 self-start transition-all cursor-pointer">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+            Broadcast Announcement
+          </button>
+        </div>
+
+        <!-- Live Operations Log -->
+        <div class="bg-slate-900/40 p-6 rounded-2xl border border-slate-900 flex flex-col gap-4">
+          <h3 class="text-base font-black text-white">Live Operations Log</h3>
+          <div id="logs-container" class="max-h-64 overflow-y-auto border border-slate-900 rounded-xl bg-slate-950 p-4 font-mono text-[11px] text-slate-400 flex flex-col gap-2">
+            <div class="text-slate-600">No events logged in the current active session.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SETTINGS WORKSPACE -->
+      <div id="view-settings" class="workspace-view hidden">
+        <form onsubmit="saveSettings(event)" class="bg-slate-900/40 p-6 rounded-2xl border border-slate-900 flex flex-col gap-6">
+          <div>
+            <h3 class="text-base font-black text-white">Global Ecosystem Configuration</h3>
+            <p class="text-xs text-slate-400 mt-1">Fine-tune cost, reward mechanisms, parameters, and Telegram system parameters.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div class="flex flex-col gap-1.5">
+              <label class="text-xs font-bold text-slate-400">Task Reward (Credits)</label>
+              <input type="number" id="setting-taskReward" class="bg-slate-950 border border-slate-900 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label class="text-xs font-bold text-slate-400">Ad Reward (Credits)</label>
+              <input type="number" id="setting-adsReward" class="bg-slate-950 border border-slate-900 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label class="text-xs font-bold text-slate-400">Signup Bonus (Credits)</label>
+              <input type="number" id="setting-signupBonus" class="bg-slate-950 border border-slate-900 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label class="text-xs font-bold text-slate-400">Post Cost (Credits)</label>
+              <input type="number" id="setting-postCost" class="bg-slate-950 border border-slate-900 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label class="text-xs font-bold text-slate-400">Minimum Withdrawal (Gram)</label>
+              <input type="number" step="0.1" id="setting-minWithdraw" class="bg-slate-950 border border-slate-900 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label class="text-xs font-bold text-slate-400">Withdrawal Fee Percentage (%)</label>
+              <input type="number" id="setting-withdrawalFee" class="bg-slate-950 border border-slate-900 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label class="text-xs font-bold text-slate-400">Telegram Bot API Token</label>
+              <input type="text" id="setting-botToken" class="bg-slate-950 border border-slate-900 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 font-mono text-indigo-300" />
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label class="text-xs font-bold text-slate-400">Wallet Receiver Address (Top-ups)</label>
+              <input type="text" id="setting-topUpWalletAddress" class="bg-slate-950 border border-slate-900 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 font-mono text-indigo-300" />
+            </div>
+          </div>
+
+          <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-6 py-2.5 rounded-xl text-xs self-start transition-all cursor-pointer">
+            Save Configuration Settings
+          </button>
+        </form>
+      </div>
+
+      <!-- USERS WORKSPACE -->
+      <div id="view-users" class="workspace-view hidden">
+        <div class="bg-slate-900/40 p-6 rounded-2xl border border-slate-900 flex flex-col gap-6">
+          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+              <h3 class="text-base font-black text-white">Ecosystem Member Balances</h3>
+              <p class="text-xs text-slate-400 mt-1">Search through members, review security status flags, and perform credits adjustments.</p>
+            </div>
+            <div class="relative w-full sm:w-64">
+              <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3.5 top-3"></i>
+              <input type="text" id="user-search-input" oninput="renderUsers()" placeholder="Search username or ID..." class="w-full bg-slate-950 border border-slate-900 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500" />
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="border-b border-slate-900 text-slate-400 font-bold">
+                  <th class="py-3 px-2">Member details</th>
+                  <th class="py-3 px-2">Ecosystem assets</th>
+                  <th class="py-3 px-2">Account status</th>
+                  <th class="py-3 px-2">Direct balance adjustments</th>
+                  <th class="py-3 px-2 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="users-tbody">
+                <!-- User rows will go here -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- WITHDRAWALS WORKSPACE -->
+      <div id="view-withdrawals" class="workspace-view hidden">
+        <div class="bg-slate-900/40 p-6 rounded-2xl border border-slate-900 flex flex-col gap-6">
+          <div>
+            <h3 class="text-base font-black text-white">Asset Withdrawal Processing</h3>
+            <p class="text-xs text-slate-400 mt-1">Review pending wallet withdrawal transfers. Release approved transfers with transaction hashes.</p>
+          </div>
+          <div id="withdrawals-list" class="flex flex-col gap-4">
+            <!-- Items populated dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- DEPOSITS WORKSPACE -->
+      <div id="view-deposits" class="workspace-view hidden">
+        <div class="bg-slate-900/40 p-6 rounded-2xl border border-slate-900 flex flex-col gap-6">
+          <div>
+            <h3 class="text-base font-black text-white">Verification Payments Queue</h3>
+            <p class="text-xs text-slate-400 mt-1">Audit proof of verification screenshots submitted by creators to acquire verified status.</p>
+          </div>
+          <div id="deposits-list" class="flex flex-col gap-4">
+            <!-- Items populated dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- REPORTS WORKSPACE -->
+      <div id="view-reports" class="workspace-view hidden">
+        <div class="bg-slate-900/40 p-6 rounded-2xl border border-slate-900 flex flex-col gap-6">
+          <div>
+            <h3 class="text-base font-black text-white">Content Moderation Queue</h3>
+            <p class="text-xs text-slate-400 mt-1">Manage reported posts. Dismiss reports or delete reported content from feed immediately.</p>
+          </div>
+          <div id="reports-list" class="flex flex-col gap-4">
+            <!-- Items populated dynamically -->
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script>
+    // Config: Replace this with your actual live production application backend URL:
+    const BACKEND_URL = window.location.origin; // Dynamically fallback to current origin, or type explicitly
+    document.getElementById('backend-indicator').innerText = BACKEND_URL;
+
+    // Local application State
+    let state = {
+      settings: {},
+      users: [],
+      withdrawals: [],
+      deposits: [],
+      reports: [],
+      logs: []
+    };
+
+    // Tab switcher
+    function switchTab(tabId) {
+      document.querySelectorAll('.workspace-view').forEach(view => view.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.className = "tab-btn flex items-center justify-between w-full p-3.5 rounded-xl text-sm font-bold transition-all border border-transparent bg-slate-900/40 text-slate-400 hover:text-slate-200 hover:bg-slate-900";
+      });
+
+      document.getElementById(`view-${tabId}`).classList.remove('hidden');
+      document.getElementById(`tab-${tabId}`).className = "tab-btn flex items-center justify-between w-full p-3.5 rounded-xl text-sm font-bold transition-all border bg-indigo-600 text-white border-indigo-500 shadow-md shadow-indigo-500/10";
+    }
+
+    // Dynamic Fetch Wrapper
+    async function apiFetch(endpoint, options = {}) {
+      const url = `${BACKEND_URL}${endpoint}`;
+      const response = await fetch(url, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          ...options.headers
+        }
+      });
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.error || `HTTP error ${response.status}`);
+      }
+      return response.json();
+    }
+
+    // Load entire data set
+    async function loadAllData() {
+      const icon = document.getElementById('refresh-icon');
+      if (icon) icon.classList.add('animate-spin');
+      document.getElementById('error-alert').classList.add('hidden');
+
+      try {
+        const [settings, users, withdrawals, deposits, reports, logs] = await Promise.all([
+          apiFetch('/api/settings'),
+          apiFetch('/api/users'),
+          apiFetch('/api/withdrawals'),
+          apiFetch('/api/deposits'),
+          apiFetch('/api/reports'),
+          apiFetch('/api/notifications/logs').catch(() => [])
+        ]);
+
+        state.settings = settings;
+        state.users = users;
+        state.withdrawals = withdrawals;
+        state.deposits = deposits;
+        state.reports = reports;
+        state.logs = logs;
+
+        renderAll();
+      } catch (err) {
+        console.error("Data fetch failure:", err);
+        document.getElementById('error-message').innerText = err.message || "Failed to establish a pipeline to the remote backend server.";
+        document.getElementById('error-alert').classList.remove('hidden');
+      } finally {
+        if (icon) icon.classList.remove('animate-spin');
+      }
+    }
+
+    // Render all elements
+    function renderAll() {
+      // Metrics
+      document.getElementById('stat-members').innerText = state.users.length;
+      document.getElementById('stat-withdrawals').innerText = state.withdrawals.filter(w => w.status === 'pending').length;
+      document.getElementById('stat-deposits').innerText = state.deposits.filter(d => d.status === 'pending').length;
+
+      // Badges
+      updateBadge('badge-withdrawals', state.withdrawals.filter(w => w.status ===
